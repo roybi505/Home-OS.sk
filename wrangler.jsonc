@@ -11,7 +11,7 @@
     {
       "binding": "DB",
       "database_name": "kniot",
-      "database_id": "REPLACE_WITH_NEW_KNIOT_D1_ID",
+      "database_id": "5323b468-5b18-4f03-a275-7943f7312ada",
       "migrations_dir": "migrations",
     },
   ],
