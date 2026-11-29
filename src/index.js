@@ -52,7 +52,12 @@ async function bot(env, body, origin) {
   if (!saved) {
     try {
       const l = await list(db, u, id);
-      if (/^(?:confirm|אשר)$/i.test(m.text.trim())) {
+      if (/^\/start(?:@kniot_app_bot)?$/i.test(m.text.trim())) {
+        reply = { message: tr(
+          "Hey, welcome to Kniot 🛒\nWhat are we picking up? Send me “milk, 6 eggs and bread” and I’ll sort the list. At the shop, open it below and tick things off as you go.",
+          "היי, ברוכים הבאים ל־Kniot 🛒\nמה חסר בבית? אפשר לכתוב לי ״חלב, 6 ביצים ולחם״ ואני כבר אסדר את הרשימה. בסופר פותחים אותה בכפתור למטה ומסמנים מה נכנס לעגלה."
+        ) };
+      } else if (/^(?:confirm|אשר)$/i.test(m.text.trim())) {
         const p = await sql(
           db,
           "SELECT * FROM pending WHERE uid=? AND expires>?",
@@ -75,7 +80,7 @@ async function bot(env, body, origin) {
           );
           reply = {
             message:
-              lines.join("\n") || tr("Your list is empty.", "הרשימה ריקה."),
+              lines.join("\n") || tr("A fresh list 📝 What shall we pick up?", "הרשימה ריקה 📝 מה להביא מהסופר?"),
           };
         } else if (dangerous.has(cmd.type)) {
           reply = {
@@ -146,9 +151,9 @@ async function bot(env, body, origin) {
     }
   }
   const actions = {
-    add: tr("Added", "נוסף"),
-    undo: tr("Undone", "הפעולה בוטלה"),
-    buy: tr("Purchased", "סומן כנקנה"),
+    add: tr("On the list 📝", "רשמתי 📝"),
+    undo: tr("One step back ↶", "חזרנו צעד אחורה ↶"),
+    buy: tr("In the basket ✓", "נכנס לעגלה ✓"),
     unbuy: tr("Unmarked", "הסימון בוטל"),
     remove: tr("Removed", "הוסר"),
     clear: tr("Purchased items cleared", "הפריטים שנקנו נמחקו"),
@@ -159,7 +164,10 @@ async function bot(env, body, origin) {
     [actions[reply.type], reply.names?.join(", ") ?? reply.target]
       .filter(Boolean)
       .join(" · ");
-  const chunks = message.match(/[\s\S]{1,3900}/gu) || [message];
+  const remaining = reply.type === "buy" && Number.isInteger(reply.remaining)
+    ? (reply.remaining ? tr("Still to pick up: " + reply.remaining, "עוד פריטים לאסוף: " + reply.remaining) : tr("That’s everything. Happy checkout! 🛒", "זה הכול. לקופה! 🛒"))
+    : "";
+  const chunks = (message + (remaining ? "\n" + remaining : "")).match(/[\s\S]{1,3900}/gu) || [message];
   for (const text of chunks) {
     const response = await fetch(
       "https://api.telegram.org/bot" + env.API_token_telgram_bot + "/sendMessage",

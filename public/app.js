@@ -168,7 +168,14 @@ async function change(op) {
         return false;
       r = await api(query, { ...payload, confirmed: true });
     }
-    status(t("Saved", "נשמר"));
+    const feedback = {
+      add: t("On the list 📝", "נוסף לרשימה 📝"),
+      buy: r.remaining === 0 ? t("All packed. Checkout time! 🛒", "הכול בעגלה. לקופה! 🛒") : t("In the basket ✓", "נכנס לעגלה ✓"),
+      unbuy: t("Back on the list", "חזר לרשימה"),
+      undo: t("One step back ↶", "חזרנו צעד אחורה ↶"),
+    };
+    status(feedback[r.type] ?? t("Saved", "נשמר"));
+    if (r.type === "buy") tg?.HapticFeedback?.selectionChanged?.();
     return true;
   } finally {
     await refresh();
@@ -228,9 +235,14 @@ function active(v) {
     if (!groups.has(i.category)) groups.set(i.category, []);
     groups.get(i.category).push(i);
   }
-  const section = (caption, rows) => {
+  const section = (caption, rows, kind) => {
     if (!rows.length) return;
-    v.append(el("h2", caption + " · " + rows.length));
+    const group = el("section", null, "group");
+    group.dataset.kind = kind;
+    const heading = el("h2", caption);
+    heading.append(el("span", String(rows.length), "count"));
+    group.append(heading);
+    v.append(group);
     for (const i of rows) {
       const row = el("div", null, "row" + (i.bought ? " bought" : "")),
         name = el("bdi", i.name, "name");
@@ -273,13 +285,20 @@ function active(v) {
           ),
           button("×", () => change({ type: "remove", id: i.id })),
         );
-      v.append(row);
+      quantity.className = "qty";
+      quantity.setAttribute("aria-label", t("Quantity", "כמות") + " · " + i.name + " · " + quantity.textContent);
+      if (screen === "list") {
+        row.children[3].setAttribute("aria-label", t("Edit", "עריכה") + " · " + i.name);
+        row.children[4].setAttribute("aria-label", t("Remove", "הסרה") + " · " + i.name);
+      }
+      group.append(row);
     }
   };
-  for (const [c, rows] of groups) section(category(c), rows);
+  for (const [c, rows] of groups) section(category(c), rows, c);
   section(
     t("Purchased", "נקנו"),
     items.filter((x) => x.bought),
+    "purchased",
   );
   if (!items.length)
     v.append(el("p", t("Your shopping list is empty.", "רשימת הקניות ריקה.")));
@@ -494,6 +513,18 @@ function render() {
     screen === "list" && state?.list.name !== "🛒" && state
       ? state.list.name
       : titles()[screen];
+  const progress = $("progress");
+  progress.replaceChildren();
+  if (state && (screen === "list" || screen === "shop") && state.list.data.items.length) {
+    const total = state.list.data.items.length;
+    const done = state.list.data.items.filter(i => i.bought).length;
+    const label = t(done + " of " + total + " purchased", "נקנו " + done + " מתוך " + total);
+    const bar = el("progress");
+    bar.max = total;
+    bar.value = done;
+    bar.setAttribute("aria-label", label);
+    progress.append(el("span", label), bar);
+  }
   if (!state) return;
   if (screen === "list" || screen === "shop") active(v);
   else if (screen === "lists") lists(v);

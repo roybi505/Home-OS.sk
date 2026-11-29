@@ -159,6 +159,11 @@ test("webhook and signed Mini App use the same list", async (t) => {
   assert.equal((await get()).list.data.items.length, 1);
   await hook(4, "מה יש ברשימה?");
   assert.match(sent.at(-1).text, /Milk × 5/);
+  await hook(5, "/start");
+  assert.match(sent.at(-1).text, /welcome to Kniot/);
+  assert.equal((await get()).list.data.items.length, 1);
+  await hook(6, "סמן את milk כנקנה");
+  assert.match(sent.at(-1).text, /לקופה/);
   db.conn.close();
 });
 test("backup restore, custom aliases, categories and explicit confirmation", async () => {

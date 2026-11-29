@@ -79,6 +79,7 @@ export async function modify(db, u, id, cmd, key, expected) {
       rev: l.rev + 1,
       names: op.products?.map((p) => p.name),
       target: op.target,
+      remaining: op.type === "buy" ? result.data.items.filter(i => !i.bought).length : undefined,
     };
     try {
       await db.batch([
