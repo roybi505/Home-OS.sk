@@ -1,11 +1,21 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "home-os-sk",
   "main": "src/index.js",
   "compatibility_date": "2026-09-01",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
-  }
+    "run_worker_first": ["/api/*"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kniot",
+      "database_id": "5323b468-5b18-4f03-a275-7943f7312ada",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "vars": { "PUBLIC_ORIGIN": "https://home-os-sk.roybi505.workers.dev" },
+  "triggers": { "crons": ["7 * * * *"] },
+  "observability": { "enabled": false },
 }

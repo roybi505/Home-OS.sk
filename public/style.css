@@ -1,0 +1,159 @@
+:root {
+  color-scheme: light dark;
+  --bg: var(--tg-theme-bg-color, #f6f6ef);
+  --card: var(--tg-theme-secondary-bg-color, #fff);
+  --ink: var(--tg-theme-text-color, #182b24);
+  --accent: #16745a;
+  --line: #88998d55;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #17231f;
+  --card: #20352e;
+  --ink: #f0f6ed;
+  --accent: #248367;
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6ef;
+  --card: white;
+  --ink: #182b24;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.4 "Arial",
+    sans-serif;
+}
+main {
+  max-width: 680px;
+  margin: auto;
+  padding: 20px 16px max(30px, env(safe-area-inset-bottom));
+}
+header,
+.row,
+nav,
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  justify-content: space-between;
+}
+header b {
+  font-size: 25px;
+  color: var(--ink);
+  letter-spacing: -1.5px;
+}
+h1 {
+  margin: 22px 0 8px;
+  font-size: 32px;
+  line-height: 1.15;
+}
+h2 {
+  font-size: 17px;
+  margin: 24px 0 6px;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 8px 12px;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #dc9c21;
+}
+nav {
+  overflow-x: auto;
+  padding: 5px 0;
+}
+nav button {
+  white-space: nowrap;
+  font-size: 14px;
+}
+nav [aria-current],
+.primary {
+  background: var(--accent);
+  color: white;
+}
+.entry {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  padding: 8px 0;
+  z-index: 1;
+}
+.entry input,
+.name {
+  flex: 1;
+  min-width: 0;
+}
+.row {
+  padding: 9px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.row:first-of-type {
+  border-radius: 12px 12px 0 0;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.check {
+  width: 46px;
+  font-size: 20px;
+}
+.bought .name {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+#status:empty {
+  display: none;
+}
+#status {
+  border-inline-start: 4px solid var(--accent);
+  padding-inline-start: 10px;
+}
+dialog {
+  width: min(92vw, 420px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #0008;
+}
+form label,
+form input,
+form select {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+}
+form button,
+#view > button {
+  margin: 4px;
+}
+small {
+  opacity: 0.8;
+}
+a {
+  color: inherit;
+}
