@@ -1,11 +1,11 @@
 // Telegram credentials stay inside the Worker. Never include upstream request URLs in errors.
 export async function configure(env) {
-  if (!env.BOT_TOKEN || !env.WEBHOOK_SECRET)
+  if (!env.API_token_telgram_bot || !env.WEBHOOK_SECRET)
     throw Error("Missing Worker secrets");
   const call = async (method, payload) => {
     try {
       const res = await fetch(
-        "https://api.telegram.org/bot" + env.BOT_TOKEN + "/" + method,
+        "https://api.telegram.org/bot" + env.API_token_telgram_bot + "/" + method,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

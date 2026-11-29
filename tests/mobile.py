@@ -1,4 +1,4 @@
-"""Run against wrangler dev on 8799 with BOT_TOKEN=unit-test-placeholder."""
+"""Run against wrangler dev on 8799 with API_token_telgram_bot=unit-test-placeholder."""
 import hashlib
 import hmac
 import json

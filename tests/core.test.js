@@ -104,7 +104,7 @@ test("persistent shared edits, revision conflicts, replay, invites, undo and rem
 });
 test("webhook and signed Mini App use the same list", async (t) => {
   const db = database(),
-    env = { DB: db, BOT_TOKEN: token, WEBHOOK_SECRET: "test-secret" };
+    env = { DB: db, API_token_telgram_bot: token, WEBHOOK_SECRET: "test-secret" };
   const sent = [];
   t.mock.method(globalThis, "fetch", async (_url, opts) => {
     sent.push(JSON.parse(opts.body));
@@ -162,7 +162,7 @@ test("webhook and signed Mini App use the same list", async (t) => {
   db.conn.close();
 });
 test("backup restore, custom aliases, categories and explicit confirmation", async () => {
-  const env = { DB: database(), BOT_TOKEN: token };
+  const env = { DB: database(), API_token_telgram_bot: token };
   const headers = { "X-Telegram-Init-Data": signed(52) };
   const call = async (op) => {
     const r = await worker.fetch(

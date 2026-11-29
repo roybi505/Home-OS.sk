@@ -162,7 +162,7 @@ async function bot(env, body, origin) {
   const chunks = message.match(/[\s\S]{1,3900}/gu) || [message];
   for (const text of chunks) {
     const response = await fetch(
-      "https://api.telegram.org/bot" + env.BOT_TOKEN + "/sendMessage",
+      "https://api.telegram.org/bot" + env.API_token_telgram_bot + "/sendMessage",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -209,7 +209,7 @@ export default {
       }
       const u = await identity(
         req.headers.get("X-Telegram-Init-Data"),
-        env.BOT_TOKEN,
+        env.API_token_telgram_bot,
       );
       const active = await home(env.DB, u),
         id = url.searchParams.get("list") || active;
