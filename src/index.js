@@ -43,16 +43,27 @@ async function bot(env, body, origin) {
   const db = env.DB,
     u = String(m.from.id),
     key = "tg:" + body.update_id;
-  const he = /[א-ת]/.test(m.text) || m.from.language_code === "he";
-  const tr = (a, b) => (he ? b : a);
   const id = await home(db, u);
+  let he = (await sql(db, "SELECT language FROM users WHERE uid=?", u).first()).language === "he";
+  const tr = (a, b) => (he ? b : a);
   let saved = await receipt(db, key),
     reply = saved && JSON.parse(saved.reply);
   if (saved?.delivered) return json({ ok: true });
   if (!saved) {
     try {
       const l = await list(db, u, id);
-      if (/^\/start(?:@kniot_app_bot)?$/i.test(m.text.trim())) {
+      const input = m.text.trim();
+      const languageCommand = input.match(/^\/languages(?:@kniot_app_bot)?(?:\s+(he|en))?$/i);
+      const choice = languageCommand?.[1]?.toLowerCase() ??
+        (input === "עברית 🇮🇱" ? "he" : input === "English 🇬🇧" ? "en" : null);
+      if (choice) {
+        he = choice === "he";
+        reply = {message: tr("English it is! 🛒", "מעכשיו בעברית 🛒"), removeKeyboard: true};
+        await db.batch([record(db, key, reply), sql(db, "UPDATE users SET language=? WHERE uid=?", choice, u)]);
+        saved = true;
+      } else if (languageCommand) {
+        reply = {message: "באיזו שפה נדבר? · Choose your language", languages: true};
+      } else if (/^\/start(?:@kniot_app_bot)?$/i.test(m.text.trim())) {
         reply = { message: tr(
           "Hey, welcome to Kniot 🛒\nWhat are we picking up? Send me “milk, 6 eggs and bread” and I’ll sort the list. At the shop, open it below and tick things off as you go.",
           "היי, ברוכים הבאים ל־Kniot 🛒\nמה חסר בבית? אפשר לכתוב לי ״חלב, 6 ביצים ולחם״ ואני כבר אסדר את הרשימה. בסופר פותחים אותה בכפתור למטה ומסמנים מה נכנס לעגלה."
@@ -177,7 +188,10 @@ async function bot(env, body, origin) {
         body: JSON.stringify({
           chat_id: m.chat.id,
           text,
-          reply_markup: {
+          reply_markup: reply.languages ? {
+            keyboard: [[{text:"עברית 🇮🇱"}, {text:"English 🇬🇧"}]],
+            resize_keyboard: true, one_time_keyboard: true,
+          } : reply.removeKeyboard ? {remove_keyboard:true} : {
             inline_keyboard: [
               [
                 {
@@ -228,7 +242,7 @@ export default {
       if (req.method === "GET") {
         const l = await list(env.DB, u, id);
         if (path === "/api/state")
-          return json({ list: l, lists: await menus(env.DB, u) });
+          return json({ list: l, lists: await menus(env.DB, u), language: (await sql(env.DB, "SELECT language FROM users WHERE uid=?", u).first()).language });
         if (path === "/api/history")
           return json(
             await history(env.DB, id, Number(url.searchParams.get("before"))),
@@ -247,6 +261,11 @@ export default {
       }
       if (req.method === "POST") {
         const op = await req.json();
+        if (path === "/api/language") {
+          if (!["he","en"].includes(op.language)) throw Error("input");
+          await sql(env.DB, "UPDATE users SET language=? WHERE uid=?", op.language, u).run();
+          return json({language: op.language});
+        }
         if (path === "/api/lists") return json(await manage(env.DB, u, op, id));
         if (path === "/api/change") {
           let cmd = op;

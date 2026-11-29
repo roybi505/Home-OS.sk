@@ -36,10 +36,10 @@ async function register(env) {
       web_app: { url: base },
     },
   });
-  const commands = ["start", "list", "undo"];
+  const commands = ["start", "list", "undo", "languages"];
   for (const [language, descriptions] of [
-    ["", ["Open your shopping list", "Show your shopping list", "Undo your last change"]],
-    ["he", ["פתיחת רשימת הקניות", "הצגת רשימת הקניות", "ביטול השינוי האחרון"]],
+    ["", ["Open your shopping list", "Show your shopping list", "Undo your last change", "Choose your language"]],
+    ["he", ["פתיחת רשימת הקניות", "הצגת רשימת הקניות", "ביטול השינוי האחרון", "בחירת שפה"]],
   ]) {
     const scope = language ? { language_code: language } : {};
     const expected = commands.map((command, i) => ({ command, description: descriptions[i] }));
@@ -83,4 +83,13 @@ export async function registerOnce(req, env) {
   ).bind("requested:" + hash).first();
   if (!claimed) throw Error("auth");
   await configure(env);
+  if (req.headers.get("X-Kniot-Profile") === "update") {
+    const asset = await env.ASSETS.fetch(new Request(env.PUBLIC_ORIGIN + "/kniot-avatar.jpg"));
+    if (!asset.ok) throw Error("Missing avatar");
+    const form = new FormData();
+    form.append("photo", JSON.stringify({type:"static", photo:"attach://avatar"}));
+    form.append("avatar", await asset.blob(), "kniot.jpg");
+    const res = await fetch("https://api.telegram.org/bot" + env.API_token_telgram_bot + "/setMyProfilePhoto", {method:"POST",body:form});
+    if (!res.ok || (await res.json()).result !== true) throw Error("Profile update failed");
+  }
 }

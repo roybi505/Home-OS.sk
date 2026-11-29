@@ -16,7 +16,7 @@ export async function home(db, u) {
         u,
       ),
       sql(db, "INSERT OR IGNORE INTO members VALUES(?,?)", u, id),
-      sql(db, "INSERT OR IGNORE INTO users VALUES(?,?)", u, id),
+      sql(db, "INSERT OR IGNORE INTO users(uid,active) VALUES(?,?)", u, id),
     ]);
     user = await row(db, "SELECT active FROM users WHERE uid=?", u);
   }

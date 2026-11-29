@@ -1,10 +1,6 @@
 const tg = window.Telegram?.WebApp,
   $ = (id) => document.getElementById(id);
-let he = (
-  localStorage.kniotLanguage ||
-  tg?.initDataUnsafe?.user?.language_code ||
-  navigator.language
-).startsWith("he");
+let he = localStorage.kniotLanguage !== "en";
 let screen = "list",
   state,
   events = [],
@@ -536,7 +532,7 @@ async function refresh(force = true) {
     next = await api("state");
   if (gen !== generation) return;
   if (
-    !force &&
+    !force && state?.language === next.language &&
     state?.list.rev === next.list.rev &&
     state.list.id === next.list.id
   )
@@ -544,6 +540,8 @@ async function refresh(force = true) {
   const h = await api("history?list=" + next.list.id);
   if (gen !== generation) return;
   state = next;
+  he = next.language === "he";
+  localStorage.kniotLanguage = next.language;
   events = h;
   render();
 }
@@ -552,10 +550,18 @@ function go(k) {
   status("");
   render();
 }
-$("lang").onclick = () => {
-  he = !he;
-  localStorage.kniotLanguage = he ? "he" : "en";
-  render();
+$("lang").onclick = async () => {
+  const language = he ? "en" : "he";
+  $("lang").disabled = true;
+  try {
+    if (tg?.initData) await api("language", {language});
+    generation++;
+    if (state) state.language = language;
+    localStorage.kniotLanguage = language;
+    he = language === "he";
+    render();
+  } catch (e) { fail(e); }
+  finally { $("lang").disabled = false; }
 };
 document.documentElement.dataset.theme = localStorage.kniotTheme || "auto";
 render();

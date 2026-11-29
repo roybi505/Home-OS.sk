@@ -160,10 +160,19 @@ test("webhook and signed Mini App use the same list", async (t) => {
   await hook(4, "מה יש ברשימה?");
   assert.match(sent.at(-1).text, /Milk × 5/);
   await hook(5, "/start");
-  assert.match(sent.at(-1).text, /welcome to Kniot/);
+  assert.match(sent.at(-1).text, /ברוכים הבאים/);
   assert.equal((await get()).list.data.items.length, 1);
   await hook(6, "סמן את milk כנקנה");
   assert.match(sent.at(-1).text, /לקופה/);
+  await hook(7, "/languages");
+  assert.equal(sent.at(-1).reply_markup.keyboard[0].length,2);
+  await hook(8, "English 🇬🇧");
+  assert.equal((await get()).language,"en");
+  await hook(9, "תוסיף לחם");
+  assert.match(sent.at(-1).text,/On the list/);
+  await call("language",headers,{language:"he"});
+  await hook(10,"/start");
+  assert.match(sent.at(-1).text,/ברוכים הבאים/);
   db.conn.close();
 });
 test("backup restore, custom aliases, categories and explicit confirmation", async () => {
@@ -254,7 +263,7 @@ test("one-use registration verifies bilingual commands, webhook and Telegram-nor
   db.conn.prepare("INSERT INTO telegram_status VALUES(1,unixepoch(),?)").run("requested:" + createHash("sha256").update(ticket).digest("hex"));
   await assert.rejects(registerOnce(request("bad"),env),/auth/);
   await registerOnce(request(ticket),env);
-  assert.deepEqual(commands.get("he").map(c=>c.command),["start","list","undo"]);
+  assert.deepEqual(commands.get("he").map(c=>c.command),["start","list","undo","languages"]);
   assert.equal(db.conn.prepare("SELECT status FROM telegram_status").get().status,"verified");
   await assert.rejects(registerOnce(request(ticket),env),/auth/);
   db.conn.close();

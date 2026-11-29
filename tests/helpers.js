@@ -11,6 +11,8 @@ export function database(path = ":memory:") {
         "utf8",
       ),
     );
+  if (!conn.prepare("PRAGMA table_info(users)").all().some(c => c.name === "language"))
+    conn.exec(readFileSync(new URL("../migrations/0003_language.sql", import.meta.url), "utf8"));
   return {
     conn,
     prepare(q) {
