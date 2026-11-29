@@ -1,3 +1,4 @@
+import { commands, additions } from "../public/guide.js";
 import { configure, registerOnce } from "./setup.js";
 import { identity, equal } from "./auth.js";
 import {
@@ -67,7 +68,7 @@ async function bot(env, body, origin) {
         reply = { message: tr(
           "Hey, welcome to Kniot 🛒\nWhat are we picking up? Send me “milk, 6 eggs and bread” and I’ll sort the list. At the shop, open it below and tick things off as you go.",
           "היי, ברוכים הבאים ל־Kniot 🛒\nמה חסר בבית? אפשר לכתוב לי ״חלב, 6 ביצים ולחם״ ואני כבר אסדר את הרשימה. בסופר פותחים אותה בכפתור למטה ומסמנים מה נכנס לעגלה."
-        ) };
+        ) + "\n\n" + commands(he).map(([cmd, description]) => cmd + "  " + description).join("\n") };
       } else if (/^(?:confirm|אשר)$/i.test(m.text.trim())) {
         const p = await sql(
           db,
@@ -172,7 +173,7 @@ async function bot(env, body, origin) {
   };
   const message =
     reply.message ??
-    [actions[reply.type], reply.names?.join(", ") ?? reply.target]
+    [actions[reply.type], reply.additions ? additions(reply.additions, he) : reply.names?.join(", ") ?? reply.target]
       .filter(Boolean)
       .join(" · ");
   const remaining = reply.type === "buy" && Number.isInteger(reply.remaining)
@@ -195,8 +196,8 @@ async function bot(env, body, origin) {
             inline_keyboard: [
               [
                 {
-                  text: tr("Open shopping list", "פתח רשימת קניות"),
-                  web_app: { url: origin },
+                  text: tr("🛒 Go shopping", "🛒 לסופר"),
+                  web_app: { url: origin + "/?mode=shop" },
                 },
               ],
             ],

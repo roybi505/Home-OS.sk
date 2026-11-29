@@ -77,7 +77,7 @@ export async function modify(db, u, id, cmd, key, expected) {
     const reply = {
       type: op.type,
       rev: l.rev + 1,
-      names: op.products?.map((p) => p.name),
+      additions: result.additions,
       target: op.target,
       remaining: op.type === "buy" ? result.data.items.filter(i => !i.bought).length : undefined,
     };

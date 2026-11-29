@@ -161,6 +161,7 @@ test("webhook and signed Mini App use the same list", async (t) => {
   assert.match(sent.at(-1).text, /Milk × 5/);
   await hook(5, "/start");
   assert.match(sent.at(-1).text, /ברוכים הבאים/);
+  for (const cmd of ["/start","/list","/undo","/languages"]) assert.ok(sent.at(-1).text.includes(cmd));
   assert.equal((await get()).list.data.items.length, 1);
   await hook(6, "סמן את milk כנקנה");
   assert.match(sent.at(-1).text, /לקופה/);
@@ -173,6 +174,9 @@ test("webhook and signed Mini App use the same list", async (t) => {
   await call("language",headers,{language:"he"});
   await hook(10,"/start");
   assert.match(sent.at(-1).text,/ברוכים הבאים/);
+  await hook(11,"2 לחם");
+  assert.match(sent.at(-1).text,/לחם × 2 \(עכשיו 3\)/);
+  assert.match(sent.at(-1).reply_markup.inline_keyboard[0][0].web_app.url,/mode=shop/);
   db.conn.close();
 });
 test("backup restore, custom aliases, categories and explicit confirmation", async () => {

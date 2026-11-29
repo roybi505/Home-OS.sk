@@ -200,3 +200,12 @@ nav [aria-current] {background:#d9edca;color:#203d2e;}
 .name {font-size:1.04rem;font-weight:550;}
 .bought .name {opacity:.72;}
 @media(max-width:380px){.row {padding-inline:2px;gap:1px;}main{padding-inline:12px;}}
+.mascot-state {text-align:center;padding:20px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin:14px 0;}
+.mascot-state img {border-radius:50%;object-fit:cover;}
+.mascot-state h2,.mascot-state p {margin:6px 0;}
+.command-guide {padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;}
+.command-guide summary {cursor:pointer;font-weight:600;}
+.command-guide bdi {direction:ltr;font-family:monospace;}
+#quick-undo:not(:empty) {position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));inset-inline:14px;margin:auto;max-width:510px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:5;background:#173f34;color:#fff;border-radius:16px;padding:6px 12px;box-shadow:0 5px 18px #0003;}
+#quick-undo bdi {overflow-wrap:anywhere;}
+#quick-undo button {background:transparent;color:#d9edca;border:0;font-weight:bold;}

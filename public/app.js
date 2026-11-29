@@ -1,7 +1,8 @@
+import { commands, additions } from "./guide.js";
 const tg = window.Telegram?.WebApp,
   $ = (id) => document.getElementById(id);
 let he = localStorage.kniotLanguage !== "en";
-let screen = "list",
+let screen = new URLSearchParams(location.search).get("mode") === "shop" ? "shop" : "list",
   state,
   events = [],
   generation = 0,
@@ -149,12 +150,26 @@ function dialog(title, fields, submit) {
   };
   d.showModal();
 }
-async function change(op) {
+let undoTimer;
+function dismissUndo() {
+  clearTimeout(undoTimer);
+  $("quick-undo").replaceChildren();
+}
+function offerUndo(id, rev, name) {
+  dismissUndo();
+  const undo = button(t("Undo", "ביטול"), async () => {
+    dismissUndo();
+    if (state.list.id === id) await change({type:"undo"}, rev);
+  });
+  $("quick-undo").append(el("bdi", name + t(" · In the basket ✓", " · בעגלה ✓")), undo);
+  undoTimer = setTimeout(dismissUndo, 8000);
+}
+async function change(op, expectedRev = state.list.rev) {
   const id = state.list.id,
     query = "change?list=" + encodeURIComponent(id);
   const payload = {
     ...op,
-    rev: state.list.rev,
+    rev: expectedRev,
     requestId: crypto.randomUUID(),
   };
   try {
@@ -170,7 +185,13 @@ async function change(op) {
       unbuy: t("Back on the list", "חזר לרשימה"),
       undo: t("One step back ↶", "חזרנו צעד אחורה ↶"),
     };
-    status(feedback[r.type] ?? t("Saved", "נשמר"));
+    dismissUndo();
+    if (r.type === "buy") {
+      offerUndo(id, r.rev, state.list.data.items.find(i => i.id === op.id)?.name ?? t("Item", "פריט"));
+      status("");
+    } else {
+      status(r.additions ? feedback.add + " · " + additions(r.additions, he) : feedback[r.type] ?? t("Saved", "נשמר"));
+    }
     if (r.type === "buy") tg?.HapticFeedback?.selectionChanged?.();
     return true;
   } finally {
@@ -290,14 +311,23 @@ function active(v) {
       group.append(row);
     }
   };
+  if (!groups.size) {
+    const card = el("div", null, "mascot-state");
+    const image = el("img"); image.src = "/kniot-avatar.jpg"; image.alt = ""; image.width = image.height = 68;
+    card.append(image, el("h2", items.length ? t("All packed. Checkout time! 🛒", "הכול בעגלה. לקופה! 🛒") : t("What shall we pick up?", "מה חסר בבית?")));
+    if (!items.length) {
+      if (screen === "shop") card.append(button(t("Add products", "להוספת מוצרים"), () => go("list")));
+      else card.append(el("p", t("Try milk, 6 eggs and bread.", "אפשר להתחיל עם חלב, 6 ביצים ולחם.")));
+    }
+    v.append(card);
+  }
   for (const [c, rows] of groups) section(category(c), rows, c);
   section(
     t("Purchased", "נקנו"),
     items.filter((x) => x.bought),
     "purchased",
   );
-  if (!items.length)
-    v.append(el("p", t("Your shopping list is empty.", "רשימת הקניות ריקה.")));
+
   v.append(button(t("Undo", "בטל פעולה"), () => change({ type: "undo" })));
   if (items.some((x) => x.bought))
     v.append(
@@ -387,6 +417,12 @@ function historyView(v) {
     );
 }
 function settings(v) {
+  const guide = el("details", null, "command-guide");
+  guide.append(el("summary", t("💬 Chat commands", "💬 פקודות בצ׳אט")));
+  for (const [cmd, desc] of commands(he)) {
+    const line = el("p"); line.append(el("bdi", cmd), document.createTextNode("  " + desc)); guide.append(line);
+  }
+  v.append(guide);
   const theme = el("select");
   for (const [val, txt] of [
     ["auto", t("Telegram theme", "ערכת הנושא של טלגרם")],
@@ -539,6 +575,7 @@ async function refresh(force = true) {
     return;
   const h = await api("history?list=" + next.list.id);
   if (gen !== generation) return;
+  if (state && state.list.id !== next.list.id) dismissUndo();
   state = next;
   he = next.language === "he";
   localStorage.kniotLanguage = next.language;
@@ -546,6 +583,7 @@ async function refresh(force = true) {
   render();
 }
 function go(k) {
+  dismissUndo();
   screen = k;
   status("");
   render();

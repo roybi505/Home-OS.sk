@@ -75,12 +75,18 @@ export function restore(raw) {
 }
 export function apply(data, cmd) {
   let purchased = [];
+  const additions = new Map();
   if (cmd.type === "add") {
     for (const p of cmd.products) {
       label(p.name);
       const existing = data.items.find(
         (i) => !i.bought && i.key === p.key && i.unit === p.unit,
       );
+      const group = JSON.stringify([p.key, p.unit]);
+      const entry = additions.get(group) ?? { name: existing?.name ?? p.name, unit: p.unit, added: 0, total: 0 };
+      entry.added += p.qty;
+      entry.total = (existing?.qty ?? 0) + p.qty;
+      additions.set(group, entry);
       if (existing) existing.qty = quantity(existing.qty + p.qty);
       else data.items.push({ ...p, id: crypto.randomUUID(), bought: false });
     }
@@ -134,5 +140,5 @@ export function apply(data, cmd) {
     )
       throw Error("ambiguous");
   }
-  return { data, purchased };
+  return { data, purchased, additions: cmd.type === "add" ? [...additions.values()] : undefined };
 }
