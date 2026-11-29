@@ -43,3 +43,7 @@ For a full backup run npx wrangler d1 export kniot --remote --output=kniot-backu
 ## Reproduce verification
 
 Run npm test with Node 24. Tests exercise the real Worker handlers, parser and SQL schema with temporary SQLite databases; Bot API delivery uses a test transport. For the mobile browser check, apply migrations locally, start wrangler dev on port 8799 with local-only dummy API_token_telgram_bot=unit-test-placeholder, install Python Playwright and Chromium, and run python tests/mobile.py. Set CHROMIUM_BIN to override the browser binary. The test supplies synthetic Telegram launch data and uses the running local Worker/D1. It is independent of the live Telegram acceptance check above.
+
+### Verify Telegram registration
+
+The Worker registers /start, /list and /undo in English and Hebrew, then reads back the commands, webhook URL and default Mini App menu from Telegram. A successful registration writes verified to telegram_status. For commissioning between scheduled runs, an account operator can create a random 32-byte hex ticket, write requested: followed by its SHA-256 hex digest to telegram_status row 1 with the current Unix timestamp, then POST to /api/register-telegram with the ticket in X-Kniot-Registration. The ticket is single-use and expires after five minutes. This action uses the fixed production destination and preserves queued messages.

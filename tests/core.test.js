@@ -225,3 +225,32 @@ test("ambiguous product variants remain separate; composite instructions prompt 
   assert.throws(() => parse("milk and remove bread"));
   db.conn.close();
 });
+
+test("one-use registration verifies bilingual commands, webhook and Telegram-normalized menu URL", async t => {
+  const {registerOnce} = await import("../src/setup.js");
+  const {createHash, randomBytes} = await import("node:crypto");
+  const {readFileSync} = await import("node:fs");
+  const db = database();
+  db.conn.exec(readFileSync(new URL("../migrations/0002_telegram_status.sql", import.meta.url), "utf8"));
+  const base = "https://example.test", env = {DB:db, API_token_telgram_bot:token, WEBHOOK_SECRET:"test-secret", PUBLIC_ORIGIN:base};
+  const commands = new Map();
+  t.mock.method(globalThis, "fetch", async (url, opt) => {
+    const method = url.split("/").pop(), body = JSON.parse(opt.body);
+    let result = true;
+    if(method === "getMe") result = {username:"Kniot_app_bot"};
+    if(method === "setMyCommands") commands.set(body.language_code ?? "", body.commands);
+    if(method === "getMyCommands") result = commands.get(body.language_code ?? "");
+    if(method === "getWebhookInfo") result = {url:base + "/api/telegram"};
+    if(method === "getChatMenuButton") result = {type:"web_app",web_app:{url:base + "/"}};
+    return Response.json({ok:true,result});
+  });
+  const ticket = randomBytes(32).toString("hex");
+  const request = value => new Request(base + "/api/register-telegram",{method:"POST",headers:{"X-Kniot-Registration":value}});
+  db.conn.prepare("INSERT INTO telegram_status VALUES(1,unixepoch(),?)").run("requested:" + createHash("sha256").update(ticket).digest("hex"));
+  await assert.rejects(registerOnce(request("bad"),env),/auth/);
+  await registerOnce(request(ticket),env);
+  assert.deepEqual(commands.get("he").map(c=>c.command),["start","list","undo"]);
+  assert.equal(db.conn.prepare("SELECT status FROM telegram_status").get().status,"verified");
+  await assert.rejects(registerOnce(request(ticket),env),/auth/);
+  db.conn.close();
+});

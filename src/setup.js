@@ -36,10 +36,24 @@ async function register(env) {
       web_app: { url: base },
     },
   });
+  const commands = ["start", "list", "undo"];
+  for (const [language, descriptions] of [
+    ["", ["Open your shopping list", "Show your shopping list", "Undo your last change"]],
+    ["he", ["פתיחת רשימת הקניות", "הצגת רשימת הקניות", "ביטול השינוי האחרון"]],
+  ]) {
+    const scope = language ? { language_code: language } : {};
+    const expected = commands.map((command, i) => ({ command, description: descriptions[i] }));
+    await call("setMyCommands", { ...scope, commands: expected });
+    const actual = await call("getMyCommands", scope);
+    if (!expected.every(e => actual.some(a => a.command === e.command && a.description === e.description)))
+      throw Error("Telegram command registration mismatch");
+  }
   const info = await call("getWebhookInfo", {});
   const menu = await call("getChatMenuButton", {});
-  if (info.url !== base + "/api/telegram" || menu.web_app?.url !== base)
-    throw Error("Telegram returned unexpected webhook or menu");
+  if (info.url !== base + "/api/telegram")
+    throw Error("Telegram webhook URL mismatch");
+  if (menu.type !== "web_app" || ![base, base + "/"].includes(menu.web_app?.url))
+    throw Error("Telegram menu URL mismatch");
 }
 
 export async function configure(env) {
@@ -55,4 +69,18 @@ export async function configure(env) {
       "INSERT OR REPLACE INTO telegram_status(id, checked_at, status) VALUES(1, unixepoch(), ?)"
     ).bind(status).run();
   }
+}
+
+// An operator may arm one registration by writing the SHA-256 ticket digest to D1.
+// The ticket expires after five minutes. A concurrent or replayed call cannot reuse it.
+export async function registerOnce(req, env) {
+  const ticket = req.headers.get("X-Kniot-Registration");
+  if (req.method !== "POST" || !/^[0-9a-f]{64}$/.test(ticket ?? "")) throw Error("auth");
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ticket));
+  const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, "0")).join("");
+  const claimed = await env.DB.prepare(
+    "UPDATE telegram_status SET status='registering' WHERE id=1 AND status=? AND checked_at BETWEEN unixepoch()-300 AND unixepoch() RETURNING id"
+  ).bind("requested:" + hash).first();
+  if (!claimed) throw Error("auth");
+  await configure(env);
 }

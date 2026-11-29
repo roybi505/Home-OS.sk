@@ -1,4 +1,4 @@
-import { configure } from "./setup.js";
+import { configure, registerOnce } from "./setup.js";
 import { identity, equal } from "./auth.js";
 import {
   home,
@@ -196,6 +196,10 @@ export default {
       const url = new URL(req.url),
         path = url.pathname;
       if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
+      if (path === "/api/register-telegram") {
+        await registerOnce(req, env);
+        return json({ ok: true });
+      }
       if (path === "/api/telegram") {
         if (
           req.method !== "POST" ||
